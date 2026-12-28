@@ -47,15 +47,6 @@ window.hbs = {
       fail((e && e.message) || e);
     }
   },
-  async takeControl() {
-    if (!hb || !uid) return;
-    try { await hb.removeRoles([uid], ['control'], true); } catch (e) {}
-    try { await hb.addRoles([uid], ['control']); } catch (e) {}
-  },
-  async giveEveryoneControl() {
-    if (!hb) return;
-    try { await hb.addRoles([], ['control'], true); } catch (e) {}
-  },
   setVolume(v) {
     try { if (hb) hb.volume = v; } catch (e) {}
   },

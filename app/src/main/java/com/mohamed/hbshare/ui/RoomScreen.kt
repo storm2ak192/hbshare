@@ -295,6 +295,13 @@ private fun TopBar(state: UiState, vm: RoomViewModel, onFullscreen: () -> Unit) 
                     },
                 )
                 DropdownMenuItem(
+                    text = { Text("سيب التحكم للكل") },
+                    onClick = {
+                        menuOpen = false
+                        vm.giveEveryoneControl()
+                    },
+                )
+                DropdownMenuItem(
                     text = { Text("اقفل الغرفة للكل") },
                     onClick = {
                         menuOpen = false

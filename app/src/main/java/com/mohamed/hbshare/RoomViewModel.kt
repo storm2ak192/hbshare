@@ -10,7 +10,6 @@ import com.mohamed.hbshare.data.HbSession
 import com.mohamed.hbshare.data.Participant
 import com.mohamed.hbshare.data.Prefs
 import com.mohamed.hbshare.data.RoomApi
-import com.mohamed.hbshare.web.PlayerBridge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -215,9 +214,30 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun takeControl() {
-        PlayerBridge.takeControl()
-        chat?.announceControl()
-        _state.update { it.copy(controllerName = _state.value.name.ifBlank { "ضيف" }) }
+        val s = _state.value
+        val uid = s.myUserId
+        val session = s.session
+        if (uid.isNullOrBlank() || session == null || session.adminToken.isBlank()) {
+            _state.update { it.copy(error = "لسه بيتوصل بالمتصفح… استنى ثانية وجرب تاني") }
+            return
+        }
+        viewModelScope.launch {
+            val ok = RoomApi.setControl(session.embedUrl, session.adminToken, uid)
+            if (ok) {
+                chat?.announceControl()
+                _state.update { it.copy(controllerName = s.name.ifBlank { "ضيف" }) }
+            } else {
+                _state.update { it.copy(error = "مش قادر آخد التحكم دلوقتي. جرب تاني.") }
+            }
+        }
+    }
+
+    fun giveEveryoneControl() {
+        val session = _state.value.session ?: return
+        viewModelScope.launch {
+            RoomApi.giveEveryoneControl(session.embedUrl, session.adminToken)
+            _state.update { it.copy(controllerName = null) }
+        }
     }
 
     fun leaveRoom(endForAll: Boolean) {

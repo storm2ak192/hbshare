@@ -71,6 +71,36 @@ object RoomApi {
             }
         }
 
+
+    /**
+     * نقل التحكم: إلغاء صلاحية control من الكل ما عدا المستخدم ده، وبعدين تأكيدها له.
+     * بنستخدم REST بتاع الجلسة (addRoles/removeRoles) بالـadmin_token لأن دوال الـSDK
+     * بترجع خطأ cbor مع السيرفر الحالي، والـREST بيرد {"r":true}.
+     */
+    suspend fun setControl(embedUrl: String, adminToken: String, userId: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (embedUrl.isBlank() || adminToken.isBlank() || userId.isBlank()) return@withContext false
+            val base = embedUrl.substringBefore('?')
+            val revoke = postSession(base, "/removeRoles", adminToken, "[[\"$userId\"],[\"control\"],true]")
+            val grant = postSession(base, "/addRoles", adminToken, "[[\"$userId\"],[\"control\"],false]")
+            revoke && grant
+        }
+
+    suspend fun giveEveryoneControl(embedUrl: String, adminToken: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (embedUrl.isBlank() || adminToken.isBlank()) return@withContext false
+            postSession(embedUrl.substringBefore('?'), "/addRoles", adminToken, "[[],[\"control\"],true]")
+        }
+
+    private fun postSession(base: String, path: String, adminToken: String, body: String): Boolean {
+        val request = Request.Builder()
+            .url(base + path)
+            .addHeader("Authorization", "Bearer $adminToken")
+            .post(body.toRequestBody(JSON))
+            .build()
+        return runCatching { http.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
     private fun execute(request: Request): JSONObject {
         http.newCall(request).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
