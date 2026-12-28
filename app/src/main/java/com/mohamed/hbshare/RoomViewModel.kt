@@ -10,6 +10,7 @@ import com.mohamed.hbshare.data.HbSession
 import com.mohamed.hbshare.data.Participant
 import com.mohamed.hbshare.data.Prefs
 import com.mohamed.hbshare.data.RoomApi
+import com.mohamed.hbshare.data.StreamOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,9 @@ data class UiState(
     val simpleMode: Boolean = false,
     val workerBase: String = ApiConfig.WORKER_BASE,
     val apiKey: String = "",
+    val resolution: Int = StreamOptions.DEFAULT_RESOLUTION,
+    val fps: Int = StreamOptions.DEFAULT_FPS,
+    val quality: String = StreamOptions.DEFAULT_QUALITY,
 ) {
     val shareLink: String
         get() = if (roomCode.isBlank()) "" else
@@ -50,6 +54,9 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
             name = Prefs.name(app),
             workerBase = Prefs.workerBase(app),
             apiKey = Prefs.apiKey(app),
+            resolution = Prefs.resolution(app),
+            fps = Prefs.fps(app),
+            quality = Prefs.quality(app),
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -79,6 +86,26 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         Prefs.setApiKey(getApplication(), v)
     }
 
+    fun setResolution(v: Int) {
+        _state.update { it.copy(resolution = v) }
+        saveStreamOptions()
+    }
+
+    fun setFps(v: Int) {
+        _state.update { it.copy(fps = v) }
+        saveStreamOptions()
+    }
+
+    fun setQuality(v: String) {
+        _state.update { it.copy(quality = v) }
+        saveStreamOptions()
+    }
+
+    private fun saveStreamOptions() {
+        val s = _state.value
+        Prefs.setStreamOptions(getApplication(), s.resolution, s.fps, s.quality)
+    }
+
     fun clearError() {
         _state.update { it.copy(error = null) }
     }
@@ -93,7 +120,11 @@ class RoomViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
             try {
-                val created = RoomApi.createRoom(s.workerBase, s.apiKey)
+                val created = RoomApi.createRoom(
+                    s.workerBase,
+                    s.apiKey,
+                    StreamOptions.of(s.resolution, s.fps, s.quality),
+                )
                 enterRoom(created.code, created.session, isHost = true)
             } catch (e: Exception) {
                 _state.update { it.copy(busy = false, error = e.message ?: "تعذر إنشاء الغرفة") }

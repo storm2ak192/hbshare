@@ -25,11 +25,20 @@ object RoomApi {
 
     data class Created(val code: String, val session: HbSession)
 
-    suspend fun createRoom(workerBase: String, apiKey: String): Created = withContext(Dispatchers.IO) {
+    suspend fun createRoom(
+        workerBase: String,
+        apiKey: String,
+        options: StreamOptions = StreamOptions.of(
+            StreamOptions.DEFAULT_RESOLUTION,
+            StreamOptions.DEFAULT_FPS,
+            StreamOptions.DEFAULT_QUALITY,
+        ),
+    ): Created = withContext(Dispatchers.IO) {
         if (ApiConfig.workerConfigured(workerBase)) {
+            val body = JSONObject().apply { options.toJson { k, v -> put(k, v) } }
             val request = Request.Builder()
                 .url("${workerBase.trimEnd('/')}/room")
-                .post("{}".toRequestBody(JSON))
+                .post(body.toString().toRequestBody(JSON))
                 .build()
             val json = execute(request)
             val code = json.optString("code")
@@ -38,7 +47,7 @@ object RoomApi {
             Created(code, HbSession(json.optString("session_id"), embed, json.optString("admin_token"), json.optString("secret")))
         } else {
             val code = randomCode()
-            Created(code, startDirect(code, apiKey))
+            Created(code, startDirect(code, apiKey, options))
         }
     }
 
@@ -54,7 +63,15 @@ object RoomApi {
                 if (embed.isBlank()) throw HbException("الغرفة دي مش موجودة. اتأكد من الكود.")
                 HbSession(json.optString("session_id"), embed, json.optString("admin_token"), json.optString("secret"))
             } else {
-                startDirect(code, apiKey)
+                startDirect(
+                    code,
+                    apiKey,
+                    StreamOptions.of(
+                        StreamOptions.DEFAULT_RESOLUTION,
+                        StreamOptions.DEFAULT_FPS,
+                        StreamOptions.DEFAULT_QUALITY,
+                    ),
+                )
             }
         }
 
@@ -118,17 +135,17 @@ object RoomApi {
         }
     }
 
-    private fun startDirect(tag: String, apiKey: String): HbSession {
+    private fun startDirect(tag: String, apiKey: String, options: StreamOptions): HbSession {
         if (apiKey.isBlank() || apiKey == "HB_API_KEY_PLACEHOLDER") {
             throw HbException("مفيش سيرفر غرف مضبوط ومفيش مفتاح. افتح الإعدادات.")
         }
         val payload = JSONObject().apply {
             put("tag", tag)
             put("region", ApiConfig.REGION)
-            put("width", ApiConfig.WIDTH)
-            put("height", ApiConfig.HEIGHT)
-            put("fps", ApiConfig.FPS)
-            put("quality", JSONObject().put("mode", "smooth"))
+            put("width", options.width)
+            put("height", options.height)
+            put("fps", options.fps)
+            put("quality", JSONObject().put("mode", options.quality))
             put("adblock", true)
             put("start_url", "about:blank")
             put("timeout", JSONObject().put("offline", ApiConfig.OFFLINE_TIMEOUT_SECONDS))

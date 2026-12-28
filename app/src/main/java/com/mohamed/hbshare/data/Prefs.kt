@@ -25,6 +25,16 @@ object Prefs {
         sp(ctx).edit().putString("api_key", key.trim()).apply()
     }
 
+    fun resolution(ctx: Context): Int = sp(ctx).getInt("resolution", StreamOptions.DEFAULT_RESOLUTION)
+
+    fun fps(ctx: Context): Int = sp(ctx).getInt("fps", StreamOptions.DEFAULT_FPS)
+
+    fun quality(ctx: Context): String = sp(ctx).getString("quality", StreamOptions.DEFAULT_QUALITY) ?: StreamOptions.DEFAULT_QUALITY
+
+    fun setStreamOptions(ctx: Context, resolution: Int, fps: Int, quality: String) {
+        sp(ctx).edit().putInt("resolution", resolution).putInt("fps", fps).putString("quality", quality).apply()
+    }
+
     fun name(ctx: Context): String = sp(ctx).getString("name", "").orEmpty()
 
     fun setName(ctx: Context, name: String) {

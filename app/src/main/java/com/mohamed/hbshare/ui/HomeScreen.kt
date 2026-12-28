@@ -1,6 +1,7 @@
 package com.mohamed.hbshare.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohamed.hbshare.RoomViewModel
 import com.mohamed.hbshare.UiState
+import com.mohamed.hbshare.data.StreamOptions
+import java.util.Locale
 
 @Composable
 fun HomeScreen(state: UiState, vm: RoomViewModel) {
@@ -98,6 +101,10 @@ fun HomeScreen(state: UiState, vm: RoomViewModel) {
                 )
             }
         }
+
+        Spacer(Modifier.height(20.dp))
+
+        QualityCard(state, vm)
 
         Spacer(Modifier.height(20.dp))
 
@@ -221,4 +228,100 @@ private fun SettingsDialog(state: UiState, vm: RoomViewModel, onClose: () -> Uni
         },
         dismissButton = { TextButton(onClick = onClose) { Text("إلغاء") } },
     )
+}
+
+@Composable
+private fun QualityCard(state: UiState, vm: RoomViewModel) {
+    val estimate = StreamOptions.estimateMbPerHour(state.resolution, state.fps, state.quality)
+    val estimateText = if (estimate >= 1000) {
+        String.format(Locale.US, "%.1f جيجا", estimate / 1000.0)
+    } else {
+        "$estimate ميجا"
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("جودة البث", style = MaterialTheme.typography.labelLarge, color = HbMuted)
+            Spacer(Modifier.height(12.dp))
+
+            Text("الدقة", fontSize = 12.sp, color = HbMuted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip("480p", "~250 م/س", state.resolution == 480, { vm.setResolution(480) }, Modifier.weight(1f))
+                ChoiceChip("720p", "~540 م/س", state.resolution == 720, { vm.setResolution(720) }, Modifier.weight(1f))
+                ChoiceChip("1080p", "~1.1 ج/س", state.resolution == 1080, { vm.setResolution(1080) }, Modifier.weight(1f))
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text("الإطارات في الثانية", fontSize = 12.sp, color = HbMuted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip("24", "أوفر", state.fps == 24, { vm.setFps(24) }, Modifier.weight(1f))
+                ChoiceChip("30", "متوازن", state.fps == 30, { vm.setFps(30) }, Modifier.weight(1f))
+                ChoiceChip("60", "أسلس", state.fps == 60, { vm.setFps(60) }, Modifier.weight(1f))
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text("نمط الصورة", fontSize = 12.sp, color = HbMuted)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip("smooth", "فيديو", state.quality == "smooth", { vm.setQuality("smooth") }, Modifier.weight(1f))
+                ChoiceChip("sharp", "نص · باندويث ×3", state.quality == "sharp", { vm.setQuality("sharp") }, Modifier.weight(1f))
+                ChoiceChip("blocky", "نت ضعيف", state.quality == "blocky", { vm.setQuality("blocky") }, Modifier.weight(1f))
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "تقدير استهلاك المشاهد: ~$estimateText في الساعة",
+                fontSize = 12.sp,
+                color = HbPurple,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (state.quality == "sharp")
+                    "وضع «نص» بياخد باندويث أكبر ~3 مرات. استخدمه بس لو المهم قراءة كلام على الشاشة."
+                else
+                    "«فيديو» هو الافتراضي وأحسن حاجة للمشاهدة. «نص» بياخد باندويث ~3 مرات أكتر. «نت ضعيف» أقل استهلاك وأقل جودة.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChoiceChip(
+    label: String,
+    sub: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = if (selected) HbPurpleDeep else HbSurface2,
+        shape = RoundedCornerShape(12.dp),
+        modifier = modifier.clickable { onClick() },
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                label,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) HbText else HbMuted,
+            )
+            Text(
+                sub,
+                fontSize = 10.sp,
+                color = if (selected) HbText.copy(alpha = 0.85f) else HbMuted,
+            )
+        }
+    }
 }
