@@ -8,7 +8,7 @@ package com.mohamed.hbshare.data
  * بيتحط من الإعدادات — ده للاختبار بس.
  */
 object ApiConfig {
-    const val WORKER_BASE = "WORKER_BASE_PLACEHOLDER"
+    const val WORKER_BASE = "https://hb-rooms.topzen19.workers.dev"
 
     const val ENGINE_URL = "https://engine.hyperbeam.com/v0"
 
