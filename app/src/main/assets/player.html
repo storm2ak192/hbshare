@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  #c{position:absolute;inset:0}
+  #c iframe{width:100%!important;height:100%!important;border:0}
+  #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+       color:#A888FF;font:15px system-ui,sans-serif;text-align:center;padding:24px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<div id="msg">جارٍ تشغيل المتصفح المشترك…</div>
+<script>
+  function hbPost(o){ try { if (window.Android && window.Android.post) window.Android.post(JSON.stringify(o)); } catch(e){} }
+  hbPost({t:'loaded'});
+  setTimeout(function(){
+    if (!window.__hbStarted) hbPost({t:'fallback', m:'timeout'});
+  }, 22000);
+</script>
+<script type="module">
+import Hyperbeam from './hb.js';
+
+const msg = document.getElementById('msg');
+let hb = null;
+let uid = null;
+
+function fail(text) {
+  try { msg.textContent = 'الوضع البسيط…'; } catch (e) {}
+  hbPost({t:'fallback', m: String(text || '')});
+}
+
+window.hbs = {
+  async start(embedUrl, adminToken) {
+    window.__hbStarted = true;
+    try {
+      const opts = { volume: 1, timeout: 25000 };
+      if (adminToken) opts.adminToken = adminToken;
+      hb = await Hyperbeam(document.getElementById('c'), embedUrl, opts);
+      uid = hb.userId;
+      msg.style.display = 'none';
+      hbPost({t:'ready', userId: uid});
+    } catch (e) {
+      fail((e && e.message) || e);
+    }
+  },
+  async takeControl() {
+    if (!hb || !uid) return;
+    try { await hb.removeRoles([uid], ['control'], true); } catch (e) {}
+    try { await hb.addRoles([uid], ['control']); } catch (e) {}
+  },
+  async giveEveryoneControl() {
+    if (!hb) return;
+    try { await hb.addRoles([], ['control'], true); } catch (e) {}
+  },
+  setVolume(v) {
+    try { if (hb) hb.volume = v; } catch (e) {}
+  },
+  ping() {
+    try { if (hb) hb.ping(); } catch (e) {}
+  }
+};
+</script>
+</body>
+</html>
