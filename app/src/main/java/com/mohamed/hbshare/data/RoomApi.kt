@@ -122,11 +122,21 @@ object RoomApi {
         http.newCall(request).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
+                val errJson = runCatching { JSONObject(body) }.getOrNull()
+                val errCode = errJson?.optString("error").orEmpty()
+                val errMsg = errJson?.optString("message").orEmpty()
+                val hyperbeamBusy = errCode.contains("vm_requests") ||
+                    errMsg.contains("rate-limit", true) ||
+                    errMsg.contains("rate limit", true)
+
                 throw HbException(
-                    when (resp.code) {
+                    when {
+                        resp.code == 429 && hyperbeamBusy ->
+                            "هايبربيم مشغولة دلوقتي (طلبات كتير في وقت قصير).\nاستنى دقيقة وجرب تاني."
+                        resp.code == 429 ->
+                            "الحد المسموح من الغرف خلص.\nجرب تاني بعد شوية."
                         404 -> "الغرفة دي مش موجودة. اتأكد من الكود."
                         401, 403 -> "الغرفة مش مسموحة ($resp.code)."
-                        429 -> "طلبات كتير، استنى شوية وجرب تاني."
                         else -> "فشل الطلب (${resp.code}): ${body.take(140)}"
                     }
                 )

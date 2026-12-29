@@ -17,7 +17,7 @@ object ApiConfig {
     const val MQTT_FALLBACK_URI = "tcp://broker.hivemq.com:1883"
     const val TOPIC_ROOT = "hbshare/v1"
 
-    const val REGION = "EU"
+    const val REGION = "NA"
     const val WIDTH = 1280
     const val HEIGHT = 720
     const val FPS = 30
