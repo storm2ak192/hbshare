@@ -23,6 +23,18 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Inject app key
+        run: |
+          python3 - <<'PYEOF'
+          import os, pathlib
+          key = os.environ.get('WORKER_APP_KEY', '')
+          p = pathlib.Path('app/src/main/java/com/mohamed/hbshare/data/ApiConfig.kt')
+          p.write_text(p.read_text().replace('WORKER_APP_KEY_PLACEHOLDER', key))
+          print('key injected:', bool(key))
+          PYEOF
+        env:
+          WORKER_APP_KEY: ${{ secrets.WORKER_APP_KEY }}
+
       - name: Build APK
         run: gradle assembleRelease --no-daemon --stacktrace
 

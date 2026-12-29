@@ -38,6 +38,7 @@ object RoomApi {
             val body = JSONObject().apply { options.toJson { k, v -> put(k, v) } }
             val request = Request.Builder()
                 .url("${workerBase.trimEnd('/')}/room")
+                .addHeader("X-App-Key", ApiConfig.WORKER_APP_KEY)
                 .post(body.toString().toRequestBody(JSON))
                 .build()
             val json = execute(request)
@@ -56,6 +57,7 @@ object RoomApi {
             if (ApiConfig.workerConfigured(workerBase)) {
                 val request = Request.Builder()
                     .url("${workerBase.trimEnd('/')}/room/$code")
+                    .addHeader("X-App-Key", ApiConfig.WORKER_APP_KEY)
                     .get()
                     .build()
                 val json = execute(request)
@@ -80,6 +82,7 @@ object RoomApi {
             if (ApiConfig.workerConfigured(workerBase)) {
                 val request = Request.Builder()
                     .url("${workerBase.trimEnd('/')}/room/$code")
+                    .addHeader("X-App-Key", ApiConfig.WORKER_APP_KEY)
                     .delete()
                     .build()
                 runCatching { http.newCall(request).execute().use { it.isSuccessful } }.getOrDefault(false)
@@ -131,6 +134,10 @@ object RoomApi {
 
                 throw HbException(
                     when {
+                        resp.code == 401 || errCode.contains("app_key", true) || errCode.contains("unauthorized", true) ->
+                            "التطبيق نسخة قديمة، نزّل آخر نسخة."
+                        resp.code == 429 && (errCode.contains("max_concurrent") || errMsg.contains("max_concurrent", true)) ->
+                            "كل الغرف مشغولة دلوقتي (3 غرف شغالة كحد أقصى).\nاقفل غرفة أو جرب بعد شوية."
                         resp.code == 429 && hyperbeamBusy ->
                             "هايبربيم مشغولة دلوقتي (طلبات كتير في وقت قصير).\nاستنى دقيقة وجرب تاني."
                         resp.code == 429 ->

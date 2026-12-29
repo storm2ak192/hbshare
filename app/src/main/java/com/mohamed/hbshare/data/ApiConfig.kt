@@ -10,6 +10,13 @@ package com.mohamed.hbshare.data
 object ApiConfig {
     const val WORKER_BASE = "https://hb-rooms.topzen19.workers.dev"
 
+    /**
+     * مفتاح التطبيق اللي بيتبعت في هيدر X-App-Key للـWorker.
+     * القيمة الحقيقية بتتحط وقت البناء من GitHub Secret (WORKER_APP_KEY)
+     * عشان متتكتبش في ريبو عام.
+     */
+    const val WORKER_APP_KEY = "WORKER_APP_KEY_PLACEHOLDER"
+
     const val ENGINE_URL = "https://engine.hyperbeam.com/v0"
 
     // شات الغرفة: بروكر MQTT عام مجاني بدون حساب ولا كارت.
